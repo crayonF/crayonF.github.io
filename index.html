@@ -49,6 +49,7 @@ canvas { display: block; }
 }
 .icon-btn:hover { border-color: rgba(255, 209, 102, 0.75); color: #ffd166; transform: scale(1.08); }
 .icon-btn:active { transform: scale(0.94); }
+#music-btn[hidden] { display: none; }
 .icon-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 #reset-btn { width: 28px; height: 28px; box-shadow: none; background: transparent; border-color: rgba(255,209,102,.22); }
@@ -344,7 +345,7 @@ body.intro-playing #orn-dock * { pointer-events: none; }
     </button>
   </div>
   <div class="hud-right">
-  <button class="icon-btn" id="music-btn" title="背景音乐" aria-label="背景音乐">
+  <button class="icon-btn" id="music-btn" title="背景音乐" aria-label="背景音乐" hidden>
     <svg id="ico-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
     <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
   </button>
@@ -530,7 +531,7 @@ function ensureAudio() {
     masterGain.connect(audioCtx.destination);
   }
   if (audioCtx.state === 'suspended') audioCtx.resume();
-  if (bgmStarted) finishAutoplay(); else startBgm(true);
+  finishAutoplay();
 }
 
 function bellNote(freq, when = 0, vol = 0.3) {
@@ -589,18 +590,15 @@ function initMuteButton() {
   });
 }
 /* ==================== 背景音乐 ==================== */
-// 源优先级：用户选择的本地文件 > ?bgm= URL > 同目录候选曲目（bgm.mp3 / bestforyou.mp3 / 最好的都给你.mp3）> 原创冬日氛围。
-// 版权录音不能随项目分发：把《最好的都给你》存为 index.html 同目录上述任一文件名，
-// 或点顶栏音乐按钮选择本地文件；无曲目时默认播放原创音乐盒氛围，静音按钮一键全局静音。
+// 源优先级：?bgm= URL > 同目录候选曲目（bgm.mp3 / bestforyou.mp3 / 最好的都给你.mp3）> 用户经音乐按钮选择的本地文件。
+// 版权录音不能随项目分发：把《最好的都给你》存为 index.html 同目录上述任一文件名。
 // 页面打开即尝试播放（不预建 AudioContext，避免策略警告）：策略允许时直接出声；
 // 被拦截时进入 armed 待触发态，任意首次轻触/按键立即接入音频图并淡入。
+// 目录无音频文件时：移除音乐按钮与选曲器，不播放任何替代音乐（铃音音效保留）。
 const BGM_CANDIDATES = ['./bgm.mp3', './bestforyou.mp3', './最好的都给你.mp3'];
-const MOTIF = [76, 0, 79, 0, 81, 0, 79, 0, 76, 0, 72, 0, 74, 0, 76, 0,
-               79, 0, 81, 0, 84, 0, 81, 0, 79, 0, 76, 0, 74, 0, 72, 0];
-const CHORDS = [[48, 55, 64, 71], [45, 52, 64, 69], [41, 48, 57, 65], [43, 50, 59, 67]];
 let bgmGain = null, bgmEl = null, bgmNode = null, bgmKind = 'none', bgmName = '';
-let bgmPlaying = false, bgmStarted = false, bgmTimer = 0, bgmNextT = 0, bgmStep = 0, bgmURL = null;
-let armed = false, pendingAmbience = false, armHandler = null, finishAt = 0;
+let bgmPlaying = false, bgmStarted = false, bgmURL = null;
+let armed = false, armHandler = null, finishAt = 0;
 const musicBtn = document.getElementById('music-btn');
 const musicFile = document.getElementById('music-file');
 
@@ -613,14 +611,13 @@ function bgmFade(to, sec) {
   g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(to, t + sec);
 }
 function bgmUI() {
+  if (!musicBtn.isConnected) return;
   musicBtn.classList.toggle('playing', bgmPlaying && !armed);
   musicBtn.classList.toggle('paused', bgmKind === 'track' && !bgmPlaying && !armed);
   musicBtn.classList.toggle('armed', armed);
   musicBtn.title = armed
-    ? (bgmKind === 'track' ? `《${bgmName}》已就绪 · 浏览器自动播放限制，轻触页面立即播放` : '音乐已就绪 · 浏览器自动播放限制，轻触页面立即播放')
-    : bgmKind === 'track'
-      ? (bgmPlaying ? `正在播放：${bgmName} · 单击暂停/播放 · 双击换曲` : `已暂停：${bgmName} · 单击播放 · 双击换曲`)
-      : '背景音乐：点击加载本地曲目（如余佳运《最好的都给你》）；无曲目时播放原创冬日氛围';
+    ? `《${bgmName}》已就绪 · 浏览器自动播放限制，轻触页面立即播放`
+    : bgmPlaying ? `正在播放：${bgmName} · 单击暂停/播放 · 双击换曲` : `已暂停：${bgmName} · 单击播放 · 双击换曲`;
   musicBtn.setAttribute('aria-label', musicBtn.title);
 }
 function armGesture() {
@@ -649,8 +646,7 @@ function finishAutoplay() {
   };
   if (!armed) { routePlaying(); return; }
   const go = () => {
-    if (pendingAmbience) { pendingAmbience = false; startAmbience(); finishAt = performance.now(); }
-    else if (bgmEl) {
+    if (bgmEl) {
       routePlaying();
       bgmEl.play().then(() => {
         bgmPlaying = true; armed = false; disarmGesture(); finishAt = performance.now(); bgmFade(0.9, 1.2); bgmUI();
@@ -661,73 +657,26 @@ function finishAutoplay() {
   else audioCtx.resume().then(go).catch(() => {});
 }
 function stopBgmSources() {
-  if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = 0; }
   if (bgmEl) { bgmEl.onerror = null; bgmEl.pause(); bgmEl.removeAttribute('src'); bgmEl.load(); bgmEl = null; }
   if (bgmNode) { try { bgmNode.disconnect(); } catch (e) {} bgmNode = null; }
   if (bgmURL) { URL.revokeObjectURL(bgmURL); bgmURL = null; }
 }
-function musicBox(midi, t) {
-  const f = 440 * Math.pow(2, (midi - 69) / 12);
-  const g = audioCtx.createGain();
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(0.13, t + 0.008);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
-  g.connect(bgmBus());
-  const o1 = audioCtx.createOscillator(); o1.type = 'sine'; o1.frequency.value = f;
-  const o2 = audioCtx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = f * 2; o2.detune.value = 4;
-  const g2 = audioCtx.createGain(); g2.gain.value = 0.22;
-  o1.connect(g); o2.connect(g2); g2.connect(g);
-  o1.start(t); o2.start(t); o1.stop(t + 1.5); o2.stop(t + 1.5);
-}
-function padChord(midis, t) {
-  const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520;
-  const g = audioCtx.createGain();
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(0.035, t + 1.2);
-  g.gain.linearRampToValueAtTime(0.0001, t + 3.4);
-  lp.connect(g); g.connect(bgmBus());
-  midis.forEach((m, k) => {
-    const o = audioCtx.createOscillator(); o.type = 'sawtooth';
-    o.frequency.value = 440 * Math.pow(2, (m - 69) / 12); o.detune.value = k % 2 ? 5 : -5;
-    o.connect(lp); o.start(t); o.stop(t + 3.5);
-  });
-}
-function shimmer(t) {
-  [2093, 2637].forEach((f, k) => {
-    const t0 = t + k * 0.06;
-    const g = audioCtx.createGain();
-    g.gain.setValueAtTime(0, t0);
-    g.gain.linearRampToValueAtTime(0.014, t0 + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.9);
-    g.connect(bgmBus());
-    const o = audioCtx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
-    o.connect(g); o.start(t0); o.stop(t0 + 1);
-  });
-}
-function scheduleAmbience() {
-  while (bgmNextT < audioCtx.currentTime + 0.7) {
-    const s = bgmStep % 32, t = bgmNextT;
-    if (MOTIF[s]) musicBox(MOTIF[s], t);
-    if (s % 8 === 0) padChord(CHORDS[Math.floor(bgmStep / 8) % 4], t);
-    if (s === 8 || s === 24) shimmer(t);
-    bgmNextT += 0.36; bgmStep++;
-  }
-}
-function startAmbience() {
+/* 目录无可用音频：移除音乐按钮与选曲器，不留任何替代音乐 */
+function noMusic() {
   stopBgmSources();
-  armed = false; pendingAmbience = false; disarmGesture();
-  bgmKind = 'ambience'; bgmName = '冬日氛围（原创）';
-  bgmStep = 0; bgmNextT = audioCtx.currentTime + 0.15;
-  bgmTimer = setInterval(scheduleAmbience, 200);
-  bgmPlaying = true; bgmFade(0.5, 3); bgmUI();
+  bgmKind = 'none'; bgmName = ''; bgmPlaying = false; armed = false;
+  disarmGesture();
+  musicBtn.remove();
+  musicFile.remove();
 }
 function playTrack(url, name, objectURL, route = true) {
   stopBgmSources();
-  armed = false; pendingAmbience = false;
+  armed = false;
+  musicBtn.hidden = false;
   bgmURL = objectURL ? url : null;
   bgmEl = new Audio();
   bgmEl.loop = true;
-  bgmEl.onerror = () => { if (audioCtx) startAmbience(); else { pendingAmbience = true; armPending(); } };
+  bgmEl.onerror = () => noMusic();
   bgmEl.src = url;
   if (route && audioCtx) {
     bgmNode = audioCtx.createMediaElementSource(bgmEl);
@@ -740,8 +689,7 @@ function playTrack(url, name, objectURL, route = true) {
     armed = false; disarmGesture(); bgmUI();
   }).catch(err => {
     if (err && err.name === 'NotAllowedError') armPending();
-    else if (audioCtx) startAmbience();
-    else { pendingAmbience = true; armPending(); }
+    else noMusic();
   });
   bgmUI();
 }
@@ -760,10 +708,7 @@ function startBgm(route) {
     return;
   }
   (function probe(i) {
-    if (i >= BGM_CANDIDATES.length) {
-      if (audioCtx) startAmbience(); else { pendingAmbience = true; armPending(); }
-      return;
-    }
+    if (i >= BGM_CANDIDATES.length) { noMusic(); return; }
     const url = BGM_CANDIDATES[i];
     fetch(url, { method: 'HEAD' })
       .then(r => { if (r.ok) playTrack(url, trackTitle(url), false, route); else probe(i + 1); })
@@ -793,14 +738,9 @@ function initMusicButton() {
     playTrack(URL.createObjectURL(f), trackTitle(f.name), true);
   });
   document.addEventListener('visibilitychange', () => {
-    if (!audioCtx || !bgmPlaying) return;
-    if (document.hidden) {
-      if (bgmKind === 'track' && bgmEl) bgmEl.pause();
-      else if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = 0; }
-    } else {
-      if (bgmKind === 'track' && bgmEl) bgmEl.play().catch(() => {});
-      else if (!bgmTimer) { bgmNextT = audioCtx.currentTime + 0.15; bgmTimer = setInterval(scheduleAmbience, 200); }
-    }
+    if (!bgmPlaying || bgmKind !== 'track' || !bgmEl) return;
+    if (document.hidden) bgmEl.pause();
+    else bgmEl.play().catch(() => {});
   });
   bgmUI();
   startBgm(false);
@@ -935,7 +875,9 @@ function makeParticleMaterial({ twinkle = 0, boost = 1, hide = 0 } = {}) {
       uForm:       { value: 1 },   // 0=星尘散落 1=归位成形
       uHide:       { value: hide }, // 1=成形前完全隐藏（彩灯/顶星/地面）
       uOn:         { value: 1 },   // 总开关，开场前整组淡入
-      uSpin:       { value: 0 },   // 抵消组旋转/旋入 swirl，让散落星系保持满屏机位朝向
+      uSpin:       { value: 0 },   // 抵消组旋转/旋入 swirl，让散落冰晶保持满屏机位朝向
+      uCenter:     { value: new THREE.Vector3(0, 7, 0) }, // 散落冰晶中心（本地坐标），呼吸缩放锚点
+      uScatterScale: { value: 1 }, // 竖屏冰晶占比小→粒子同步收细，防 additive 过曝
     },
     vertexShader: /* glsl */`
       attribute float aSize;
@@ -951,6 +893,8 @@ function makeParticleMaterial({ twinkle = 0, boost = 1, hide = 0 } = {}) {
       uniform float uHide;
       uniform float uOn;
       uniform float uSpin;
+      uniform vec3  uCenter;
+      uniform float uScatterScale;
 
       varying vec3  vColor;
       varying float vAlpha;
@@ -966,16 +910,31 @@ function makeParticleMaterial({ twinkle = 0, boost = 1, hide = 0 } = {}) {
         float cs = cos(uSpin), sn = sin(uSpin);
         vec3 sc = aScatter;
         sc.xz = mat2(cs, -sn, sn, cs) * sc.xz;
+        // 冰晶呼吸：绕晶心微缩放，散落态更有生命感
+        vec3 cen = uCenter;
+        cen.xz = mat2(cs, -sn, sn, cs) * cen.xz;
+        sc = cen + (sc - cen) * (1.0 + 0.028 * sin(uTime * 0.85));
+        // 径向追光：光波沿晶臂向外跑，冰晶闪烁成脉络
+        float rr = length(vec2(length(sc.xz), sc.y - cen.y));
+        float chase = 0.7 + 0.45 * sin(uTime * 2.6 - rr * 0.85);
+        w = mix(w, chase, (1.0 - f) * 0.8);
         vec3 p = mix(sc, position, f);
+        // 汇聚路径升级：切向卷吸 + 上拱弧，冰晶碎散后旋升注入树位
+        float arc = sin(3.14159265 * f);
+        vec3 tdir = normalize(vec3(-p.z, 0.0, p.x) + vec3(1e-4, 0.0, 1e-4));
+        p += tdir * (arc * (0.5 + 1.5 * aPhase) * 1.15);
+        p.y += arc * (0.35 + 1.5 * fract(aPhase * 7.31));
         float ang = (1.0 - f) * uTime * 0.32 + f * (1.0 - f) * 5.0;
         float ca = cos(ang), sa = sin(ang);
         p.xz = mat2(ca, -sa, sa, ca) * p.xz;
-        // 飞行途中呈粉白热色，归位后冷却为本色
-        vColor = mix(vec3(1.0, 0.72, 0.86) * 1.15, aColor, f);
+        // 散落态冰蓝带紫晕 → 飞行途中粉白热色 → 归位冷却为本色
+        vec3 ice = mix(vec3(0.62, 0.86, 1.0), vec3(0.78, 0.66, 1.0), fract(aPhase * 3.7) * 0.55) * 1.25;
+        vec3 fly = mix(ice, vec3(1.0, 0.72, 0.86) * 1.15, smoothstep(0.06, 0.42, f));
+        vColor = mix(fly, aColor, smoothstep(0.55, 1.0, f));
         vAlpha = w * uOn * mix(1.0, f, uHide) * mix(0.6, 1.0, f);
 
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_PointSize = aSize * uPixelScale / max(-mv.z, 0.001) * (0.75 + 0.35 * w) * (1.0 + 0.45 * (1.0 - f));
+        gl_PointSize = aSize * uPixelScale / max(-mv.z, 0.001) * (0.75 + 0.35 * w) * (1.0 + 0.45 * (1.0 - f)) * mix(uScatterScale, 1.0, f);
         gl_Position  = projectionMatrix * mv;
       }
     `,
@@ -1335,11 +1294,12 @@ function initAurora() {
         vec2 cyl = vec2(cos(az), sin(az));
         float drift = uTime * 0.03;
 
-        float band = fbm(cyl * 2.2 + vec2(drift, -drift * 0.6) + el * 1.5);
-        float curtains = fbm(cyl * 6.0 + vec2(drift * 1.7, 0.0) + band * 1.2);
-        // 40 为整数倍频，az _wrap 处连续
-        float rays = 0.6 + 0.4 * sin(az * 40.0 + band * 8.0 + uTime * 0.15);
-        float mask = smoothstep(0.10, 0.32, el) * (1.0 - smoothstep(0.48, 0.88, el));
+        float band = fbm(cyl * 1.6 + vec2(drift, -drift * 0.6) + el * 1.5);
+        float curtains = fbm(cyl * 3.6 + vec2(drift * 1.7, 0.0) + band * 1.2);
+        // 28 为整数倍频，az wrap 处连续；射线更宽
+        float rays = 0.6 + 0.4 * sin(az * 28.0 + band * 8.0 + uTime * 0.15);
+        // 极光带整体下移贴近树梢 horizon，上下缘放宽 → 视角更低、铺得更广
+        float mask = smoothstep(0.02, 0.16, el) * (1.0 - smoothstep(0.34, 0.62, el));
         // 大尺度 band 门控：留出暗隙，curtains 成弧而非整片洗白
         float shape = pow(max(curtains, 0.0), 2.6) * mask * smoothstep(0.32, 0.55, band);
         float glow = shape * (0.55 + 0.45 * rays);
@@ -1348,9 +1308,9 @@ function initAurora() {
         vec3 teal = vec3(0.10, 0.75, 0.85);
         vec3 magenta = vec3(0.75, 0.25, 0.85);
         vec3 pink = vec3(0.95, 0.45, 0.75);
-        vec3 col = mix(green, teal, smoothstep(0.10, 0.45, el));
-        col = mix(col, magenta, smoothstep(0.35, 0.70, el) * 0.7);
-        col = mix(col, pink, (1.0 - smoothstep(0.05, 0.20, el)) * 0.5);
+        vec3 col = mix(green, teal, smoothstep(0.04, 0.26, el));
+        col = mix(col, magenta, smoothstep(0.22, 0.48, el) * 0.7);
+        col = mix(col, pink, (1.0 - smoothstep(0.00, 0.10, el)) * 0.5);
         vec3 aurora = col * glow * uAurora;
 
         // 星云薄雾：抬起纯黑，深蓝→紫随噪声过渡
@@ -1422,31 +1382,60 @@ function dustCloud(out, i) {
   out[i * 3 + 2] = Math.sin(a) * s * r;
 }
 
-// 满屏旋涡星系：以爆散时刻机位反投影铺满视口（双臂螺旋+核球+均匀晕），
-// 写入 treeGroup 本地坐标；uSpin 每帧抵消组旋转与 swirl，保持星系朝向屏幕
+// 满屏六出冰晶雪花：以爆散时刻机位反投影铺满视口（六主臂+±60° 枝晶+六角核+_tip 星芒+疏晕），
+// 写入 treeGroup 本地坐标；uSpin 每帧抵消组旋转与 swirl，保持冰晶朝向屏幕
 function reshapeScatter() {
   camera.updateMatrixWorld(true);
   const th0 = treeGroup.rotation.y;
   scatterSpin0 = th0;
   const c0 = Math.cos(-th0), s0 = Math.sin(-th0);
-  const aspect = Math.min(2, Math.max(0.5, camera.aspect));
-  const kx = 1.15 / aspect;
+  const aspect = Math.min(2, Math.max(0.4, camera.aspect));
+  // 竖屏按宽适配、横屏按高适配：保证六臂完整入画且屏幕各向同性
+  const S = 0.95 * Math.min(1, aspect);
+  const kx = S / aspect;
+  const ARM = Math.PI / 3, LEN = 1.0;
+  // 晶心：机位正前方深度 33 处的本地坐标，供呼吸缩放锚定
+  _sd.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  const cx = camera.position.x + _sd.x * 33;
+  const cy = camera.position.y + _sd.y * 33;
+  const cz = camera.position.z + _sd.z * 33;
+  const ucx = c0 * cx + s0 * cz, ucz = -s0 * cx + c0 * cz;
   for (const geo of [treeGeo, lightGeo]) {
     const attr = geo.attributes.aScatter;
     const arr = attr.array;
     for (let i = 0; i < attr.count; i++) {
       let nx, ny;
       const m = Math.random();
-      if (m < 0.62) {
-        const rad = Math.pow(Math.random(), 0.62) * 1.35;
-        const th = (i % 2) * Math.PI + rad * 2.6 + (Math.random() - 0.5) * 0.64;
-        nx = Math.cos(th) * rad * kx;
-        ny = Math.sin(th) * rad * 1.15;
-      } else if (m < 0.70) {
-        const rad = Math.pow(Math.random(), 2) * 0.3;
+      if (m < 0.52) {
+        // 主臂脊线：密度向臂尖渐疏，随机落入 ±60° 侧枝
+        const base = Math.floor(Math.random() * 6) * ARM + Math.PI / 6;
+        const t = Math.pow(Math.random(), 0.8);
+        let bx = Math.cos(base) * t * LEN;
+        let by = Math.sin(base) * t * LEN;
+        if (t > 0.18 && Math.random() < 0.42) {
+          const station = Math.floor(t * 5) / 5 + 0.1;
+          const ba = base + (Math.random() < 0.5 ? 1 : -1) * ARM;
+          const bl = (1.0 - station) * 0.42 * Math.pow(Math.random(), 0.7);
+          bx = Math.cos(base) * station * LEN + Math.cos(ba) * bl;
+          by = Math.sin(base) * station * LEN + Math.sin(ba) * bl;
+        }
+        const j = 0.016 + 0.02 * (1 - t);
+        nx = (bx + (Math.random() - 0.5) * j) * kx;
+        ny = (by + (Math.random() - 0.5) * j) * S;
+      } else if (m < 0.62) {
+        // 六角核板
         const th = Math.random() * Math.PI * 2;
-        nx = Math.cos(th) * rad * kx;
-        ny = Math.sin(th) * rad;
+        const rad = 0.10 + Math.pow(Math.random(), 0.6) * 0.10;
+        const hex = Math.cos(Math.PI / 6) / Math.cos((th % ARM) - Math.PI / 6);
+        nx = Math.cos(th) * rad * hex * kx;
+        ny = Math.sin(th) * rad * hex * S;
+      } else if (m < 0.80) {
+        // 臂尖与枝节星芒团
+        const base = Math.floor(Math.random() * 6) * ARM + Math.PI / 6;
+        const station = Math.random() < 0.5 ? 1.0 : (Math.floor(Math.random() * 4) + 1) / 5;
+        const g = () => (Math.random() + Math.random() + Math.random() - 1.5) * 0.06;
+        nx = (Math.cos(base) * station * LEN + g()) * kx;
+        ny = (Math.sin(base) * station * LEN + g()) * S;
       } else {
         nx = (Math.random() * 2 - 1) * 1.25;
         ny = (Math.random() * 2 - 1) * 1.15;
@@ -1462,6 +1451,12 @@ function reshapeScatter() {
       arr[i * 3 + 2] = -s0 * px + c0 * pz;
     }
     attr.needsUpdate = true;
+  }
+  for (const mat of [treeMat, lightMat]) {
+    if (mat) {
+      mat.uniforms.uCenter.value.set(ucx, cy, ucz);
+      mat.uniforms.uScatterScale.value = Math.max(0.5, S);
+    }
   }
 }
 
@@ -1786,7 +1781,7 @@ function updateWorld(t, dt) {
   treeMat.uniforms.uTime.value  = t;
   lightMat.uniforms.uTime.value = t;
   starMat.uniforms.uTime.value  = t;
-  // 散落星系保持满屏朝向：抵消 swirl 与树组自转
+  // 散落冰晶保持满屏朝向：抵消 swirl 与树组自转
   const spin = -(t * 0.32) - (treeGroup.rotation.y - scatterSpin0);
   treeMat.uniforms.uSpin.value  = spin;
   lightMat.uniforms.uSpin.value = spin;
@@ -2713,7 +2708,7 @@ const { hideEnvelope } = M.envelope;
 // HUD“重播开场”按钮可重新播放
 const TL = {
   spiral: 2.6,    // 彗星自底向上描出螺旋光轨
-  scatter: 3.4,   // 顶端爆散，满屏旋涡星系浮现
+  scatter: 4.5,   // 顶端爆散，满屏六出冰晶浮现并停留展示
   form: 6.6,      // 星尘自底向上凝聚成树
   trace: 8.6,     // 彩带沿螺旋描线
   ignite: 8.75,   // 顶星点火
@@ -2864,6 +2859,13 @@ function updateIntro(t, dt) {
   worldMats.tree.uniforms.uOn.value = on;
   worldMats.ground.uniforms.uOn.value = on;
   worldMats.sea.uniforms.uOn.value = on;
+
+  // 开场螺旋光轨在爆散后速淡，把舞台干净地留给冰晶
+  if (fx.scatter && c < TL.form) {
+    const fo = 1 - smooth01((c - TL.spiral) / 0.9);
+    trail.material.opacity = 0.95 * fo;
+    trail.visible = fo > 0.02;
+  }
 
   // ---- 阶段三：星尘旋入聚树 ----
   const formP = c < TL.scatter ? 0 : easeInOut((c - TL.scatter) / (TL.form - TL.scatter));
