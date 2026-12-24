@@ -1,12 +1,19 @@
 import * as THREE from 'three';
-import { spawnBurst } from './burst.js?v=20261224b';
-import { ensureAudio, bellNote, CHIME } from './audio.js?v=20261224b';
+import { spawnBurst } from './burst.js?v=20261224f';
+import { ensureAudio, bellNote, CHIME } from './audio.js?v=20261224f';
 
 /* ==================== 终章祝福信封 ==================== */
 // 星星全部点亮后：信封飘入 → 落定 → 翻盖开封 → 信纸升起展开「圣诞快乐」
 // 全部阶段由 #env-layer 的类驱动：on(飘入) → open(翻盖) → rise(升信) → full(展信) → leave(飘走)
 const layer = document.getElementById('env-layer');
 const closeBtn = document.getElementById('env-close');
+// 信纸标题：?sssyyy 时改为专属祝词（固定文案，非通用 ?msg= 参数）
+const LETTER_TITLE = location.search.includes('sssyyy') ? '圣诞快乐宋妍公主' : '圣诞快乐';
+function applyLetterTitle() {
+  const t = layer.querySelector('.letter-title');
+  t.innerHTML = [...LETTER_TITLE].map(c => `<span>${c}</span>`).join('');
+  layer.classList.toggle('long-title', LETTER_TITLE.length > 4);
+}
 const timers = [];
 let shown = false;
 
@@ -56,6 +63,7 @@ export function hideEnvelope(fly = false) {
 }
 
 export function initEnvelope() {
+  applyLetterTitle();
   closeBtn.addEventListener('click', () => hideEnvelope(true));
   addEventListener('keydown', e => { if (e.key === 'Escape' && shown) hideEnvelope(true); });
   // 预热合成路径：开场轻载期以极低 opacity 真跑一遍信封全阶段合成（屏外/opacity 0 会被合成器裁剪），

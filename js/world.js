@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { scene, treeGroup, camera } from './core.js?v=20261224b';
+import { scene, treeGroup, camera } from './core.js?v=20261224f';
 import { TREE_H, TREE_R, Q, treeSkirt, SNOW_N, SNOW_RANGE, SNOW_TOP, SNOW_SIZE, SNOW_OPACITY,
   BG_STAR_SIZE, BG_STAR_OPACITY, N_TREE, N_SPIRAL, N_EXTRA, N_TOPSTAR, N_GROUND, N_BGSTARS,
-  boostTree, boostLight, boostGround } from './config.js?v=20261224b';
-import { DOT, makeParticleMaterial, makeGeometry } from './particles.js?v=20261224b';
-import { state } from './state.js?v=20261224b';
-import { initSea, updateSea } from './starsea.js?v=20261224b';
-import { initAurora, updateAurora } from './aurora.js?v=20261224b';
+  boostTree, boostLight, boostGround } from './config.js?v=20261224f';
+import { DOT, makeParticleMaterial, makeGeometry } from './particles.js?v=20261224f';
+import { state } from './state.js?v=20261224f';
+import { initSea, updateSea } from './starsea.js?v=20261224f';
+import { initAurora, updateAurora } from './aurora.js?v=20261224f';
 
 /* ==================== 粒子世界 ==================== */
 // 树主体 / 螺旋彩灯 / 顶部星星 / 地面光晕 / 飘雪 / 背景星空

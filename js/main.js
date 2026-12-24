@@ -9,20 +9,21 @@
 //   ornaments   挂件系统            interaction 点击 / 悬停 / 拖拽分发
 //   fx          后期泛光            intro       开场电影序列
 //   starsea     地面星海            aurora      极光天幕
-//   envelope    终章祝福信封
-import { camera, renderer, controls } from './core.js?v=20261224b';
-import { updatePointScale } from './particles.js?v=20261224b';
-import { state, updateState } from './state.js?v=20261224b';
-import { initWorld, updateWorld } from './world.js?v=20261224b';
-import { initRibbon, updateRibbon } from './ribbon.js?v=20261224b';
-import { initStars, updateStars } from './stars.js?v=20261224b';
-import { initFX, updateFX, resizeFX, renderFX } from './fx.js?v=20261224b';
-import { initOrnaments, updateOrnaments } from './ornaments.js?v=20261224b';
-import { initInteraction, updateHover } from './interaction.js?v=20261224b';
-import { initMuteButton, initMusicButton } from './audio.js?v=20261224b';
-import { updateBursts } from './burst.js?v=20261224b';
-import { initIntro, updateIntro } from './intro.js?v=20261224b';
-import { initEnvelope } from './envelope.js?v=20261224b';
+//   envelope    终章祝福信封      squishy     脆皮捏捏彩蛋（?nbnbnb）
+import { camera, renderer, controls } from './core.js?v=20261224f';
+import { updatePointScale } from './particles.js?v=20261224f';
+import { state, updateState } from './state.js?v=20261224f';
+import { initWorld, updateWorld } from './world.js?v=20261224f';
+import { initRibbon, updateRibbon } from './ribbon.js?v=20261224f';
+import { initStars, updateStars } from './stars.js?v=20261224f';
+import { initFX, updateFX, resizeFX, renderFX } from './fx.js?v=20261224f';
+import { initOrnaments, updateOrnaments } from './ornaments.js?v=20261224f';
+import { initInteraction, updateHover } from './interaction.js?v=20261224f';
+import { initMuteButton, initMusicButton } from './audio.js?v=20261224f';
+import { updateBursts } from './burst.js?v=20261224f';
+import { initIntro, updateIntro } from './intro.js?v=20261224f';
+import { initEnvelope } from './envelope.js?v=20261224f';
+import { updateSquishy, squishyActive } from './squishy.js?v=20261224f';
 
 /* ==================== 初始化 ==================== */
 initWorld();
@@ -65,29 +66,31 @@ function animate(now) {
   updateOrnaments(t, dt);   // 挂件终章呼吸发光与星火
   const hoveredStar = updateHover();
   updateStars(t, dt, hoveredStar);  // 星星自旋 / 悬停 / 点亮发光
+  updateSquishy(t, dt);     // 脆皮捏捏（?nbnbnb 彩蛋，未激活即返）
   updateBursts(dt);         // 爆裂粒子
   updateFX();               // 泛光浪涌
 
   // 开场航拍期间跳过控制器：其距离/极角 clamp 与 lookAt(target) 会覆写样条机位/注视点/bank
   if (!state.introLock) controls.update();
-  renderFX();
+  if (!squishyActive()) renderFX();   // 捏捏覆盖期 iframe 自绘，跳过本场景渲染省 CPU
 }
 requestAnimationFrame(animate);
 
 /* ---------- 调试钩子（仅 ?debug=1） ---------- */
 if (new URLSearchParams(location.search).has('debug')) {
-  const [core, stateMod, stars, intro, envelope, ornaments, world, particles, fx, audio] = await Promise.all([
-    import('./core.js?v=20261224b'),
-    import('./state.js?v=20261224b'),
-    import('./stars.js?v=20261224b'),
-    import('./intro.js?v=20261224b'),
-    import('./envelope.js?v=20261224b'),
-    import('./ornaments.js?v=20261224b'),
-    import('./world.js?v=20261224b'),
-    import('./particles.js?v=20261224b'),
-    import('./fx.js?v=20261224b'),
-    import('./audio.js?v=20261224b'),
+  const [core, stateMod, stars, intro, envelope, ornaments, world, particles, fx, audio, squishy] = await Promise.all([
+    import('./core.js?v=20261224f'),
+    import('./state.js?v=20261224f'),
+    import('./stars.js?v=20261224f'),
+    import('./intro.js?v=20261224f'),
+    import('./envelope.js?v=20261224f'),
+    import('./ornaments.js?v=20261224f'),
+    import('./world.js?v=20261224f'),
+    import('./particles.js?v=20261224f'),
+    import('./fx.js?v=20261224f'),
+    import('./audio.js?v=20261224f'),
+    import('./squishy.js?v=20261224f'),
   ]);
   window.__xmas = { core, state: stateMod.state, stars, intro,
-    envelope, ornaments, world, particles, fx, audio };
+    envelope, ornaments, world, particles, fx, audio, squishy };
 }

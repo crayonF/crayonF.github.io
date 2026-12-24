@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { treeGroup, camera } from './core.js?v=20261224b';
-import { TREE_H, RIBBON_T_MAX } from './config.js?v=20261224b';
-import { ribbonPoint } from './ribbon.js?v=20261224b';
-import { raycaster, pointerNDC, setPointer } from './picking.js?v=20261224b';
-import { state } from './state.js?v=20261224b';
-import { ensureAudio, bellNote, playChime, CHIME } from './audio.js?v=20261224b';
-import { spawnBurst } from './burst.js?v=20261224b';
-import { scheduleEnvelope, hideEnvelope } from './envelope.js?v=20261224b';
+import { treeGroup, camera } from './core.js?v=20261224f';
+import { TREE_H, RIBBON_T_MAX } from './config.js?v=20261224f';
+import { ribbonPoint } from './ribbon.js?v=20261224f';
+import { raycaster, pointerNDC, setPointer } from './picking.js?v=20261224f';
+import { state } from './state.js?v=20261224f';
+import { ensureAudio, bellNote, playChime, CHIME } from './audio.js?v=20261224f';
+import { spawnBurst } from './burst.js?v=20261224f';
+import { scheduleEnvelope, hideEnvelope } from './envelope.js?v=20261224f';
+import { squishyEnabled, startSquishy, cancelSquishy } from './squishy.js?v=20261224f';
 
 /* ==================== 彩带上的可点击星星 ==================== */
 export const ribbonStars = [];
@@ -73,7 +74,7 @@ export function lightStar(star) {
     setTimeout(() => {
       spawnBurst(new THREE.Vector3(0, TREE_H + 0.6, 0), new THREE.Color(0xffe9a8), 160, 1.6);
     }, ribbonStars.length * 70 + 150);
-    scheduleEnvelope(1.7);   // 星光余韵后信封飘入
+    if (squishyEnabled()) startSquishy(); else scheduleEnvelope(1.7);   // 星光余韵后信封飘入（?nbnbnb 先插脆皮捏捏）
   }
 }
 
@@ -126,6 +127,7 @@ export function initStars() {
     ribbonStars.forEach(s => { s.userData.lit = false; s.userData.pulse = 0; });
     celebrated = false;
     state.finaleTarget = 0;
+    cancelSquishy();
     hideEnvelope(false);
     updateCounter();
   });

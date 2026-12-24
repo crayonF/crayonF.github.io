@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { renderer, camera } from './core.js?v=20261224b';
-import { POINT_COMP } from './config.js?v=20261224b';
+import { renderer, camera } from './core.js?v=20261224f';
+import { POINT_COMP } from './config.js?v=20261224f';
 
 /* ==================== 透视点尺寸换算 ==================== */
 const _dsize = new THREE.Vector2();

@@ -60,6 +60,27 @@ export function ornSound(kind) {
   }
 }
 
+/* 碎壳 / 爆浆噪声冲击：白噪声 → 带通（可扫频）→ 包络，供脆皮捏捏 ASMR 用 */
+let noiseBuf = null;
+export function noiseHit(vol = 0.2, dur = 0.12, freq = 2200, sweepTo = 0) {
+  if (!audioCtx || muted) return;
+  if (!noiseBuf) {
+    noiseBuf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.5), audioCtx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const t0 = audioCtx.currentTime;
+  const src = audioCtx.createBufferSource(); src.buffer = noiseBuf;
+  const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = 0.9;
+  if (sweepTo) bp.frequency.exponentialRampToValueAtTime(Math.max(40, sweepTo), t0 + dur);
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(vol, t0 + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(bp); bp.connect(g); g.connect(masterGain);
+  src.start(t0); src.stop(t0 + dur + 0.02);
+}
+
 export function initMuteButton() {
   const muteBtn = document.getElementById('mute-btn');
   muteBtn.addEventListener('click', () => {

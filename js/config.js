@@ -74,3 +74,8 @@ export function boostSea(g, f)    { return (0.95 + 0.6 * g) * (1 - 0.2 * f); }
 export const BGM_CANDIDATES = ['./bgm.mp3', './bestforyou.mp3', './最好的都给你.mp3'];
 export const BGM_VOL = 0.9;     // 淡入后的 BGM 目标音量
 
+/* ==================== 脆皮捏捏（?nbnbnb 彩蛋） ==================== */
+// 完整移植 crispy-squishy-pro（vendor/crispy-squishy/）：软体物理/蜡壳/ASMR/陶瓷盘/背景均跑参考原代码，
+// 本处仅保留编排参数；造型/手感/托盘等调参在 vendor 源内。
+export const SQ_EXIT_DELAY = 1.4;  // 「全碎达成」后余韵停留，再淡出交棒信封
+

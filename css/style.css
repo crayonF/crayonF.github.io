@@ -169,7 +169,7 @@ canvas { display: block; }
 }
 .env-letter {
   position: absolute; left: 4.5%; right: 4.5%; top: 6%; height: 92%; max-height: 76vh; z-index: 2;
-  transform: translateY(4%) scale(.94); transform-origin: 50% 100%;
+  transform: translateY(0) scale(.94); transform-origin: 50% 100%;   /* 底边≤98% 收在信封内，未开封不露底 */
   transition: transform 1s cubic-bezier(.22,.9,.26,1); will-change: transform;
   background: linear-gradient(175deg, #fbf3e2, #f1e2c6 80%);
   border-radius: 8px; pointer-events: none;
@@ -220,6 +220,16 @@ canvas { display: block; }
 #env-layer.full .letter-title span:nth-child(2) { animation-delay: .24s; }
 #env-layer.full .letter-title span:nth-child(3) { animation-delay: .36s; }
 #env-layer.full .letter-title span:nth-child(4) { animation-delay: .48s; }
+/* 长标题（?sssyyy 八字）：字号收缩 + 逐字延后 + 后续元素顺延 */
+#env-layer.long-title .letter-title { font-size: clamp(20px, 5vw, 30px); }
+#env-layer.full.long-title .letter-title span:nth-child(5) { animation-delay: .60s; }
+#env-layer.full.long-title .letter-title span:nth-child(6) { animation-delay: .72s; }
+#env-layer.full.long-title .letter-title span:nth-child(7) { animation-delay: .84s; }
+#env-layer.full.long-title .letter-title span:nth-child(8) { animation-delay: .96s; }
+#env-layer.full.long-title .letter-sub { animation-delay: 1.05s; }
+#env-layer.full.long-title .letter-rule { animation-delay: 1.15s; }
+#env-layer.full.long-title .letter-body { animation-delay: 1.25s; }
+#env-layer.full.long-title .letter-btn { animation-delay: 1.55s; }
 #env-layer.full .letter-sub { animation: letIn .5s .55s forwards; }
 #env-layer.full .letter-rule { animation: letIn .5s .65s forwards; }
 #env-layer.full .letter-body { animation: letIn .6s .75s forwards; }
@@ -346,3 +356,10 @@ body.hud-off #hud {
   50% { box-shadow: 0 0 0 6px rgba(255, 209, 102, .16); }
 }
 @keyframes eqB { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
+
+/* ==================== 脆皮捏捏覆盖层（?nbnbnb 彩蛋·临时，退场即移除） ==================== */
+#sq-stage { position: fixed; inset: 0; z-index: 13; opacity: 1; transition: opacity 0.5s ease;
+  background: radial-gradient(120% 90% at 50% 20%, #fff6fb, #fbe3f1 38%, #e3dcff); }   /* 与参考背景同色，加载期遮住首页列表闪帧 */
+#sq-stage.leave { opacity: 0; }
+#sq-frame { width: 100%; height: 100%; border: 0; display: block; background: transparent; opacity: 0; transition: opacity 0.3s ease; }
+#sq-stage.ready #sq-frame { opacity: 1; }   /* 选定白桃进入 playing 后才显影 */
