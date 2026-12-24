@@ -1,15 +1,15 @@
 import * as THREE from 'three';
-import { camera, controls, treeGroup } from './core.js?v=20261224a';
-import { TREE_H, RIBBON_T_MAX, boostTree, boostLight, boostGround, boostSea } from './config.js?v=20261224a';
-import { DOT, setForm, formMats } from './particles.js?v=20261224a';
-import { worldMats, reshapeScatter } from './world.js?v=20261224a';
-import { ribbonPoint, setRibbonReveal, getRibbonMat } from './ribbon.js?v=20261224a';
-import { setStarsVisible } from './stars.js?v=20261224a';
-import { setOrnamentsVisible, cancelDrag } from './ornaments.js?v=20261224a';
-import { spawnBurst } from './burst.js?v=20261224a';
-import { state } from './state.js?v=20261224a';
-import { bellNote, CHIME } from './audio.js?v=20261224a';
-import { hideEnvelope } from './envelope.js?v=20261224a';
+import { camera, controls, treeGroup } from './core.js?v=20261224b';
+import { TREE_H, RIBBON_T_MAX, boostTree, boostLight, boostGround, boostSea } from './config.js?v=20261224b';
+import { DOT, setForm, formMats } from './particles.js?v=20261224b';
+import { worldMats, reshapeScatter } from './world.js?v=20261224b';
+import { ribbonPoint, setRibbonReveal, getRibbonMat } from './ribbon.js?v=20261224b';
+import { setStarsVisible } from './stars.js?v=20261224b';
+import { setOrnamentsVisible, cancelDrag } from './ornaments.js?v=20261224b';
+import { spawnBurst } from './burst.js?v=20261224b';
+import { state } from './state.js?v=20261224b';
+import { bellNote, CHIME } from './audio.js?v=20261224b';
+import { hideEnvelope } from './envelope.js?v=20261224b';
 
 /* ==================== 开场电影序列 ==================== */
 // 彗星描螺旋 → 顶端爆散为满屏星系 → 星系旋入聚树 → 彩带描线 → 顶星点火

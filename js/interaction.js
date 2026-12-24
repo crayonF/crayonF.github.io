@@ -1,8 +1,8 @@
-import { renderer, camera } from './core.js?v=20261224a';
-import { raycaster, pointerNDC, setPointer } from './picking.js?v=20261224a';
-import { ensureAudio } from './audio.js?v=20261224a';
-import { starHitMeshes, pickStar, lightStar } from './stars.js?v=20261224a';
-import { state } from './state.js?v=20261224a';
+import { renderer, camera } from './core.js?v=20261224b';
+import { raycaster, pointerNDC, setPointer } from './picking.js?v=20261224b';
+import { ensureAudio } from './audio.js?v=20261224b';
+import { starHitMeshes, pickStar, lightStar } from './stars.js?v=20261224b';
+import { state } from './state.js?v=20261224b';
 
 /* ==================== 点击 / 悬停交互 ==================== */
 // 挂件拖拽 API 由 ornaments 模块注入，避免循环依赖

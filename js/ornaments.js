@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { scene, treeGroup, camera, controls } from './core.js?v=20261224a';
-import { TREE_R, treeSkirt } from './config.js?v=20261224a';
-import { raycaster, pointerNDC, setPointer } from './picking.js?v=20261224a';
-import { state } from './state.js?v=20261224a';
-import { ensureAudio, ornSound } from './audio.js?v=20261224a';
-import { spawnBurst } from './burst.js?v=20261224a';
-import { stdMat, geo, ornGlowMats, registerGlow } from './utils.js?v=20261224a';
-import { bindDrag } from './interaction.js?v=20261224a';
+import { scene, treeGroup, camera, controls } from './core.js?v=20261224b';
+import { TREE_R, treeSkirt } from './config.js?v=20261224b';
+import { raycaster, pointerNDC, setPointer } from './picking.js?v=20261224b';
+import { state } from './state.js?v=20261224b';
+import { ensureAudio, ornSound } from './audio.js?v=20261224b';
+import { spawnBurst } from './burst.js?v=20261224b';
+import { stdMat, geo, ornGlowMats, registerGlow } from './utils.js?v=20261224b';
+import { bindDrag } from './interaction.js?v=20261224b';
 
 /* ==================== 自由挂件系统 ==================== */
 const ornaments = [];

@@ -37,12 +37,12 @@
 7. **CSS 覆盖顺序**：坞的 transform/padding/radius 过渡规则必须写在开场 opacity 规则之后（同特异性后覆盖）。坞收起=纯观赏模式：右下角圆形开关、隐藏挂件数、body.hud-off 同步隐去 HUD 两角（visibility 延迟 .7s）。
 8. **开场**：introLock 屏蔽拾取/悬停；replayIntro 先 cancelDrag + hideEnvelope(false)；TL.done(11.0) 必须 > TL.cam(10.8)；CAM_KEYS 9 帧双样条落位 = VIEW_DIST/VIEW_Y（config）；竖屏 camAt 近景拉远、落位衰减到 1。
 9. **粒子默认态**：uForm/uReveal 默认 1（非开场行为不变）；彩带未点亮 uGlow 保底 0.5 不消失；新增发光物体须 registerGlow 登记。
-10. **BGM 走原生 media element 直出，不接 WebAudio 图**（移动端 MediaElementSource 易卡顿/首触不出声）。源优先级 `?bgm=` > 同目录候选（config.BGM_CANDIDATES）> 双击选曲器。淡入/静音用 volume tween（setInterval 驱动，不依赖 rAF）。策略拦截 → armed → 首触**同步 play()** 不等 AudioContext。目录无音频 → noMusic() 移除按钮，**不放任何替代/原创音乐**。
+10. **BGM 走原生 media element 直出，不接 WebAudio 图**（移动端 MediaElementSource 易卡顿/首触不出声）。源优先级 `?bgm=` > 同目录候选（config.BGM_CANDIDATES）> 双击选曲器。淡入/静音用 volume tween（setInterval 驱动，不依赖 rAF）。策略拦截 → armed → 首触**同步 play()** 不等 AudioContext。**iOS 微信（MicroMessenger UA）连静音起播也拒：走 WeixinJSBridge.invoke('getNetworkType') 回调内 play() 的豁免通道（桥未就绪等 WeixinJSBridgeReady，2.5s 未就绪回退常规链）；微信内 visibilitychange 回页重播同样走桥**。目录无音频 → noMusic() 移除按钮，**不放任何替代/原创音乐**。
 11. **用户偏好**：无常驻面板/toast/字幕/跳过按钮；信纸 `?msg=` 自定义参数已被拒绝，勿重加。
 12. **GLSL 保留字**（如 `active`）不可作变量名，否则着色器静默编译失败。
 13. **移动端**：DPR 保 2（DPR_CAP）、bloom 半屏分辨率、Q=0.5 降粒子量。
 14. **依赖解环**：ornaments ↔ interaction 的双向需求经 `bindDrag()` 反向注入，不得互相 import。
-15. **缓存击穿**：本地资源引用带 `?v=` 版本号，改动后全量递增（当前 20261224a），否则预览 webview 用旧缓存。
+15. **缓存击穿**：本地资源引用带 `?v=` 版本号，改动后全量递增（当前 20261224b），否则预览 webview 用旧缓存。
 
 ## 验收（每次改动后必跑）
 
@@ -55,7 +55,7 @@ python3 tests/impcheck.py
 python3 -m http.server 8977 &        # 项目根目录
 cd tests && npm install              # 首次；chromium 二进制已在 Playwright 缓存
 node verify.mjs                      # 31 断言：开场/信封/悬停冻结/坞收起/移动端 + 帧探针
-node bgmverify.mjs                   # 28 断言：打开即播/策略兜底/无文件降级/移动端
+node bgmverify.mjs                   # 35 断言：打开即播/策略兜底/微信桥豁免/无文件降级/移动端
 ```
 
 - 截图落在 `tests/shots/`（gitignore）；软件渲染 SwiftShader 整体低帧率属基线，尖峰断言用离群检测（max<900 || max<p95*2.5），偶发 stall 误报先复跑甄别。

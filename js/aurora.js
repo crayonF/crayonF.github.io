@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { scene } from './core.js?v=20261224a';
-import { AURORA_INTENSITY } from './config.js?v=20261224a';
+import { scene } from './core.js?v=20261224b';
+import { AURORA_INTENSITY } from './config.js?v=20261224b';
 
 /* ==================== 极光天幕 ==================== */
 // 反向球罩上的程序化极光：无缝方位角噪声 curtains + 垂直光射线 + 高空品红渐变，

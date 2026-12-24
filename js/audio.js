@@ -175,6 +175,28 @@ function tryUnmute() {
     } else { armed = false; disarmGesture(); bgmUI(); }
   }, 300);
 }
+/* iOS 微信内置浏览器（WKWebView）连静音起播也拒绝；WeixinJSBridge 回调内调用 play()
+   被微信豁免（H5 页面自动播放的标准通道）。桥未就绪时等 WeixinJSBridgeReady 事件。 */
+const isWechat = /MicroMessenger/i.test(navigator.userAgent);
+function wechatBridge(cb) {
+  const invoke = () => { try { window.WeixinJSBridge.invoke('getNetworkType', {}, cb); } catch (e) { cb(); } };
+  if (window.WeixinJSBridge && window.WeixinJSBridge.invoke) invoke();
+  else document.addEventListener('WeixinJSBridgeReady', invoke, { once: true });
+}
+function wechatAutoplay() {
+  const go = () => {
+    if (!bgmEl || bgmPlaying) return;
+    bgmEl.muted = false;
+    bgmEl.volume = muted ? 0 : bgmLevel;
+    bgmEl.play().then(() => {
+      bgmPlaying = true; armed = false; disarmGesture();
+      bgmFade(BGM_VOL, 1.2); bgmUI();
+    }).catch(() => mutedAutoplay());
+  };
+  wechatBridge(go);
+  // 桥始终未就绪（异常环境）2.5s 后走常规链；桥晚到时 go 仍可救回 armed 态
+  setTimeout(() => { if (!bgmPlaying && !armed) mutedAutoplay(); }, 2500);
+}
 function stopBgmSources() {
   if (bgmFadeTimer) { clearInterval(bgmFadeTimer); bgmFadeTimer = null; }
   if (bgmEl) { bgmEl.onerror = null; bgmEl.pause(); bgmEl.removeAttribute('src'); bgmEl.load(); bgmEl = null; }
@@ -206,7 +228,7 @@ function playTrack(url, name, objectURL) {
     armed = false; disarmGesture();
     bgmFade(BGM_VOL, 2.5); bgmUI();
   }).catch(err => {
-    if (err && err.name === 'NotAllowedError') mutedAutoplay();
+    if (err && err.name === 'NotAllowedError') { if (isWechat) wechatAutoplay(); else mutedAutoplay(); }
     else noMusic();
   });
   bgmUI();
@@ -259,8 +281,9 @@ export function initMusicButton() {
     if (!bgmPlaying || bgmKind !== 'track' || !bgmEl) return;
     if (document.hidden) bgmEl.pause();
     else {
-      bgmEl.play().catch(() => {});
-      if (bgmEl.muted) tryUnmute();
+      // 微信内回页重播同样可能被策略拦截，走桥回调豁免通道
+      const resume = () => { if (!bgmEl) return; bgmEl.play().catch(() => {}); if (bgmEl.muted) tryUnmute(); };
+      if (isWechat) wechatBridge(resume); else resume();
     }
   });
   // 回焦再给一次无手势解除静音的机会

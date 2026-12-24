@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { spawnBurst } from './burst.js?v=20261224a';
-import { ensureAudio, bellNote, CHIME } from './audio.js?v=20261224a';
+import { spawnBurst } from './burst.js?v=20261224b';
+import { ensureAudio, bellNote, CHIME } from './audio.js?v=20261224b';
 
 /* ==================== 终章祝福信封 ==================== */
 // 星星全部点亮后：信封飘入 → 落定 → 翻盖开封 → 信纸升起展开「圣诞快乐」

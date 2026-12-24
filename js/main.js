@@ -10,19 +10,19 @@
 //   fx          后期泛光            intro       开场电影序列
 //   starsea     地面星海            aurora      极光天幕
 //   envelope    终章祝福信封
-import { camera, renderer, controls } from './core.js?v=20261224a';
-import { updatePointScale } from './particles.js?v=20261224a';
-import { state, updateState } from './state.js?v=20261224a';
-import { initWorld, updateWorld } from './world.js?v=20261224a';
-import { initRibbon, updateRibbon } from './ribbon.js?v=20261224a';
-import { initStars, updateStars } from './stars.js?v=20261224a';
-import { initFX, updateFX, resizeFX, renderFX } from './fx.js?v=20261224a';
-import { initOrnaments, updateOrnaments } from './ornaments.js?v=20261224a';
-import { initInteraction, updateHover } from './interaction.js?v=20261224a';
-import { initMuteButton, initMusicButton } from './audio.js?v=20261224a';
-import { updateBursts } from './burst.js?v=20261224a';
-import { initIntro, updateIntro } from './intro.js?v=20261224a';
-import { initEnvelope } from './envelope.js?v=20261224a';
+import { camera, renderer, controls } from './core.js?v=20261224b';
+import { updatePointScale } from './particles.js?v=20261224b';
+import { state, updateState } from './state.js?v=20261224b';
+import { initWorld, updateWorld } from './world.js?v=20261224b';
+import { initRibbon, updateRibbon } from './ribbon.js?v=20261224b';
+import { initStars, updateStars } from './stars.js?v=20261224b';
+import { initFX, updateFX, resizeFX, renderFX } from './fx.js?v=20261224b';
+import { initOrnaments, updateOrnaments } from './ornaments.js?v=20261224b';
+import { initInteraction, updateHover } from './interaction.js?v=20261224b';
+import { initMuteButton, initMusicButton } from './audio.js?v=20261224b';
+import { updateBursts } from './burst.js?v=20261224b';
+import { initIntro, updateIntro } from './intro.js?v=20261224b';
+import { initEnvelope } from './envelope.js?v=20261224b';
 
 /* ==================== 初始化 ==================== */
 initWorld();
@@ -77,16 +77,16 @@ requestAnimationFrame(animate);
 /* ---------- 调试钩子（仅 ?debug=1） ---------- */
 if (new URLSearchParams(location.search).has('debug')) {
   const [core, stateMod, stars, intro, envelope, ornaments, world, particles, fx, audio] = await Promise.all([
-    import('./core.js?v=20261224a'),
-    import('./state.js?v=20261224a'),
-    import('./stars.js?v=20261224a'),
-    import('./intro.js?v=20261224a'),
-    import('./envelope.js?v=20261224a'),
-    import('./ornaments.js?v=20261224a'),
-    import('./world.js?v=20261224a'),
-    import('./particles.js?v=20261224a'),
-    import('./fx.js?v=20261224a'),
-    import('./audio.js?v=20261224a'),
+    import('./core.js?v=20261224b'),
+    import('./state.js?v=20261224b'),
+    import('./stars.js?v=20261224b'),
+    import('./intro.js?v=20261224b'),
+    import('./envelope.js?v=20261224b'),
+    import('./ornaments.js?v=20261224b'),
+    import('./world.js?v=20261224b'),
+    import('./particles.js?v=20261224b'),
+    import('./fx.js?v=20261224b'),
+    import('./audio.js?v=20261224b'),
   ]);
   window.__xmas = { core, state: stateMod.state, stars, intro,
     envelope, ornaments, world, particles, fx, audio };

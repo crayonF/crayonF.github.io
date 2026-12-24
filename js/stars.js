@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { treeGroup, camera } from './core.js?v=20261224a';
-import { TREE_H, RIBBON_T_MAX } from './config.js?v=20261224a';
-import { ribbonPoint } from './ribbon.js?v=20261224a';
-import { raycaster, pointerNDC, setPointer } from './picking.js?v=20261224a';
-import { state } from './state.js?v=20261224a';
-import { ensureAudio, bellNote, playChime, CHIME } from './audio.js?v=20261224a';
-import { spawnBurst } from './burst.js?v=20261224a';
-import { scheduleEnvelope, hideEnvelope } from './envelope.js?v=20261224a';
+import { treeGroup, camera } from './core.js?v=20261224b';
+import { TREE_H, RIBBON_T_MAX } from './config.js?v=20261224b';
+import { ribbonPoint } from './ribbon.js?v=20261224b';
+import { raycaster, pointerNDC, setPointer } from './picking.js?v=20261224b';
+import { state } from './state.js?v=20261224b';
+import { ensureAudio, bellNote, playChime, CHIME } from './audio.js?v=20261224b';
+import { spawnBurst } from './burst.js?v=20261224b';
+import { scheduleEnvelope, hideEnvelope } from './envelope.js?v=20261224b';
 
 /* ==================== 彩带上的可点击星星 ==================== */
 export const ribbonStars = [];
