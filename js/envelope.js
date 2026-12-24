@@ -8,7 +8,7 @@ import { ensureAudio, bellNote, CHIME } from './audio.js?v=20261224g';
 const layer = document.getElementById('env-layer');
 const closeBtn = document.getElementById('env-close');
 // 信纸标题：?sssyyy 时改为专属祝词（固定文案，非通用 ?msg= 参数）
-const LETTER_TITLE = location.search.includes('sssyyy') ? '圣诞快乐宋妍公主' : '圣诞快乐';
+const LETTER_TITLE = location.search.includes('sssyyy') ? '圣诞快乐宋妍公主' : location.search.includes('nbnbnb') ? '圣诞快乐11老师' : '圣诞快乐';
 function applyLetterTitle() {
   const t = layer.querySelector('.letter-title');
   t.innerHTML = [...LETTER_TITLE].map(c => `<span>${c}</span>`).join('');
