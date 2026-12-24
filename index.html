@@ -531,7 +531,6 @@ function ensureAudio() {
     masterGain.connect(audioCtx.destination);
   }
   if (audioCtx.state === 'suspended') audioCtx.resume();
-  finishAutoplay();
 }
 
 function bellNote(freq, when = 0, vol = 0.3) {
@@ -583,7 +582,7 @@ function initMuteButton() {
   muteBtn.addEventListener('click', () => {
     muted = !muted;
     if (masterGain) masterGain.gain.value = muted ? 0 : 0.5;
-    if (bgmEl && !bgmNode) bgmEl.volume = muted ? 0 : 0.9;
+    if (bgmEl) bgmEl.volume = muted ? 0 : bgmLevel;
     document.getElementById('ico-on').style.display = muted ? 'none' : '';
     document.getElementById('ico-off').style.display = muted ? '' : 'none';
     muteBtn.title = muted ? '开启声音' : '关闭声音';
@@ -592,23 +591,35 @@ function initMuteButton() {
 /* ==================== 背景音乐 ==================== */
 // 源优先级：?bgm= URL > 同目录候选曲目（bgm.mp3 / bestforyou.mp3 / 最好的都给你.mp3）> 用户经音乐按钮选择的本地文件。
 // 版权录音不能随项目分发：把《最好的都给你》存为 index.html 同目录上述任一文件名。
-// 页面打开即尝试播放（不预建 AudioContext，避免策略警告）：策略允许时直接出声；
-// 被拦截时进入 armed 待触发态，任意首次轻触/按键立即接入音频图并淡入。
+// **BGM 走原生 media element 直出，不接入 WebAudio 图**：移动端重负载下 MediaElementSource
+// 依赖音频线程与主线程握手，易卡顿/首触不出声；原生播放管线独立缓冲，淡入/静音改用 volume  tween。
+// 页面打开即尝试播放（preload=auto 先缓冲）：策略允许时直接出声；被拦截时 armed 待触发，
+// 任意首次轻触/按键立即 play()（无需等 AudioContext resume）。
 // 目录无音频文件时：移除音乐按钮与选曲器，不播放任何替代音乐（铃音音效保留）。
 const BGM_CANDIDATES = ['./bgm.mp3', './bestforyou.mp3', './最好的都给你.mp3'];
-let bgmGain = null, bgmEl = null, bgmNode = null, bgmKind = 'none', bgmName = '';
+const BGM_VOL = 0.9;
+let bgmEl = null, bgmKind = 'none', bgmName = '';
 let bgmPlaying = false, bgmStarted = false, bgmURL = null;
+let bgmLevel = 0, bgmFadeTimer = null;
 let armed = false, armHandler = null, finishAt = 0;
 const musicBtn = document.getElementById('music-btn');
 const musicFile = document.getElementById('music-file');
 
-function bgmBus() {
-  if (!bgmGain) { bgmGain = audioCtx.createGain(); bgmGain.gain.value = 0; bgmGain.connect(masterGain); }
-  return bgmGain;
-}
+/* volume 淡入淡出：定时器驱动（不依赖 rAF，主线程渲染忙时仍能推进）；bgmLevel 记录未静音电平 */
 function bgmFade(to, sec) {
-  const g = bgmBus().gain, t = audioCtx.currentTime;
-  g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(to, t + sec);
+  if (bgmFadeTimer) { clearInterval(bgmFadeTimer); bgmFadeTimer = null; }
+  const from = bgmLevel;
+  bgmLevel = to;
+  if (!bgmEl) return;
+  if (sec <= 0) { bgmEl.volume = muted ? 0 : to; return; }
+  const t0 = performance.now();
+  bgmFadeTimer = setInterval(() => {
+    const k = Math.min(1, (performance.now() - t0) / (sec * 1000));
+    const v = from + (to - from) * k;
+    bgmLevel = v;
+    if (bgmEl) bgmEl.volume = muted ? 0 : v;
+    if (k >= 1) { clearInterval(bgmFadeTimer); bgmFadeTimer = null; }
+  }, 50);
 }
 function bgmUI() {
   if (!musicBtn.isConnected) return;
@@ -622,7 +633,7 @@ function bgmUI() {
 }
 function armGesture() {
   if (armHandler) return;
-  armHandler = () => ensureAudio();
+  armHandler = () => { ensureAudio(); finishAutoplay(); };
   ['pointerdown', 'keydown', 'touchend'].forEach(ev => document.addEventListener(ev, armHandler, true));
 }
 function disarmGesture() {
@@ -633,32 +644,18 @@ function disarmGesture() {
 function armPending() {
   armed = true; armGesture(); bgmUI();
 }
-/* 首次手势后：把打开期已在播/待播的曲目接入 WebAudio 图（统一走 masterGain 静音） */
+/* 首次手势后直接 play()：不依赖 AudioContext 状态，移动端首触即出声 */
 function finishAutoplay() {
-  if (!audioCtx) return;
-  const routePlaying = () => {
-    if (bgmEl && !bgmNode) {
-      bgmNode = audioCtx.createMediaElementSource(bgmEl);
-      bgmNode.connect(bgmBus());
-      bgmEl.volume = 1;
-      if (bgmPlaying) bgmBus().gain.value = 0.9;
-    }
-  };
-  if (!armed) { routePlaying(); return; }
-  const go = () => {
-    if (bgmEl) {
-      routePlaying();
-      bgmEl.play().then(() => {
-        bgmPlaying = true; armed = false; disarmGesture(); finishAt = performance.now(); bgmFade(0.9, 1.2); bgmUI();
-      }).catch(() => {});
-    } else { armed = false; disarmGesture(); bgmUI(); }
-  };
-  if (audioCtx.state === 'running') go();
-  else audioCtx.resume().then(go).catch(() => {});
+  if (!armed) return;
+  if (!bgmEl) { armed = false; disarmGesture(); bgmUI(); return; }
+  bgmEl.play().then(() => {
+    bgmPlaying = true; armed = false; disarmGesture(); finishAt = performance.now();
+    bgmFade(BGM_VOL, 1.2); bgmUI();
+  }).catch(() => {});
 }
 function stopBgmSources() {
+  if (bgmFadeTimer) { clearInterval(bgmFadeTimer); bgmFadeTimer = null; }
   if (bgmEl) { bgmEl.onerror = null; bgmEl.pause(); bgmEl.removeAttribute('src'); bgmEl.load(); bgmEl = null; }
-  if (bgmNode) { try { bgmNode.disconnect(); } catch (e) {} bgmNode = null; }
   if (bgmURL) { URL.revokeObjectURL(bgmURL); bgmURL = null; }
 }
 /* 目录无可用音频：移除音乐按钮与选曲器，不留任何替代音乐 */
@@ -669,24 +666,23 @@ function noMusic() {
   musicBtn.remove();
   musicFile.remove();
 }
-function playTrack(url, name, objectURL, route = true) {
+function playTrack(url, name, objectURL) {
   stopBgmSources();
   armed = false;
   musicBtn.hidden = false;
   bgmURL = objectURL ? url : null;
   bgmEl = new Audio();
   bgmEl.loop = true;
+  bgmEl.preload = 'auto';
   bgmEl.onerror = () => noMusic();
   bgmEl.src = url;
-  if (route && audioCtx) {
-    bgmNode = audioCtx.createMediaElementSource(bgmEl);
-    bgmNode.connect(bgmBus());
-  } else bgmEl.volume = muted ? 0 : 0.9;
+  bgmEl.volume = 0;
+  bgmLevel = 0;
   bgmKind = 'track'; bgmName = name;
   bgmEl.play().then(() => {
     bgmPlaying = true;
-    if (bgmNode) bgmFade(0.9, 2.5);
-    armed = false; disarmGesture(); bgmUI();
+    armed = false; disarmGesture();
+    bgmFade(BGM_VOL, 2.5); bgmUI();
   }).catch(err => {
     if (err && err.name === 'NotAllowedError') armPending();
     else noMusic();
@@ -699,24 +695,24 @@ function trackTitle(url) {
   try { n = decodeURIComponent(n); } catch (e) {}
   return n.replace(/\.[^.]+$/, '');
 }
-function startBgm(route) {
+function startBgm() {
   if (bgmStarted) return;
   bgmStarted = true;
   const param = new URLSearchParams(location.search).get('bgm');
   if (param) {
-    playTrack(param, param.startsWith('data:') ? '内置曲目' : trackTitle(param), false, route);
+    playTrack(param, param.startsWith('data:') ? '内置曲目' : trackTitle(param), false);
     return;
   }
   (function probe(i) {
     if (i >= BGM_CANDIDATES.length) { noMusic(); return; }
     const url = BGM_CANDIDATES[i];
     fetch(url, { method: 'HEAD' })
-      .then(r => { if (r.ok) playTrack(url, trackTitle(url), false, route); else probe(i + 1); })
+      .then(r => { if (r.ok) playTrack(url, trackTitle(url), false); else probe(i + 1); })
       .catch(() => probe(i + 1));
   })(0);
 }
 function bgmInfo() {
-  return { kind: bgmKind, playing: bgmPlaying, name: bgmName, muted, loop: bgmEl ? bgmEl.loop : null, time: bgmEl ? bgmEl.currentTime : null, armed, routed: !!bgmNode };
+  return { kind: bgmKind, playing: bgmPlaying, name: bgmName, muted, loop: bgmEl ? bgmEl.loop : null, time: bgmEl ? bgmEl.currentTime : null, armed, volume: bgmEl ? bgmEl.volume : null };
 }
 function initMusicButton() {
   musicBtn.addEventListener('click', () => {
@@ -725,7 +721,7 @@ function initMusicButton() {
     if (wasArmed || performance.now() - finishAt < 500) { bgmUI(); return; }
     if (bgmKind === 'track' && bgmEl) {
       if (bgmPlaying) { bgmEl.pause(); bgmPlaying = false; }
-      else { bgmEl.play().catch(() => {}); bgmPlaying = true; bgmFade(0.9, 0.8); }
+      else { bgmEl.play().catch(() => {}); bgmPlaying = true; bgmFade(BGM_VOL, 0.8); }
       bgmUI();
     } else musicFile.click();
   });
@@ -743,7 +739,7 @@ function initMusicButton() {
     else bgmEl.play().catch(() => {});
   });
   bgmUI();
-  startBgm(false);
+  startBgm();
 }
 return { ensureAudio, bellNote, CHIME, playChime, ornSound, initMuteButton, initMusicButton, bgmInfo };
 })();
@@ -786,6 +782,7 @@ return { stdMat, geo, ornGlowMats, registerGlow };
 
 /* ---------- module: core ---------- */
 M.core = (() => {
+const { isMobile } = M.config;
 
 /* ==================== 基础场景 ==================== */
 const scene = new THREE.Scene();
@@ -795,7 +792,7 @@ const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 40
 camera.position.set(0, 8.5, 25);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2)); // 移动端 capped DPR：保帧率防音频/渲染卡顿
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
@@ -2654,6 +2651,7 @@ return { setOrnamentsVisible, cancelDrag, initOrnaments, updateOrnaments };
 
 /* ---------- module: fx ---------- */
 M.fx = (() => {
+const { isMobile } = M.config;
 const { scene, camera, renderer } = M.core;
 const { state } = M.state;
 
@@ -2665,7 +2663,7 @@ function initFX() {
   composer.addPass(new RenderPass(scene, camera));
 
   bloom = new UnrealBloomPass(
-    new THREE.Vector2(innerWidth, innerHeight),
+    new THREE.Vector2(innerWidth / (isMobile ? 2 : 1), innerHeight / (isMobile ? 2 : 1)),
     0.6,   // strength
     0.55,  // radius
     0.2    // threshold
@@ -2680,7 +2678,7 @@ function updateFX() {
 
 function resizeFX(w, h) {
   composer.setSize(w, h);
-  bloom.setSize(w, h);
+  bloom.setSize(w / (isMobile ? 2 : 1), h / (isMobile ? 2 : 1));
 }
 
 function renderFX() {
@@ -2759,6 +2757,15 @@ function camAt(k) {
   const u = (i + f) / (CAM_KEYS.length - 1);
   camPosCurve.getPoint(u, _cp);
   camLookCurve.getPoint(u, _cl);
+  // 竖屏水平视野窄：近景段按 aspect 拉远防贴脸，随进度衰减到 1 保证落位与日常机位一致
+  if (camera.aspect < 1) {
+    const pf = 1 + (Math.min(2.2, 1 / camera.aspect) - 1) * 0.55;
+    const back = Math.pow(1 - kk, 0.7);
+    const rr = Math.hypot(_cp.x, _cp.z) * (1 + (pf - 1) * back);
+    const aa = Math.atan2(_cp.x, _cp.z);
+    _cp.x = Math.sin(aa) * rr;
+    _cp.z = Math.cos(aa) * rr;
+  }
   const c = kk * TL.cam;
   const tail = 1 - kk;
   _cl.x += 0.10 * Math.sin(c * 0.9) * tail;
