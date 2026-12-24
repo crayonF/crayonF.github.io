@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { scene } from './core.js?v=20261224f';
-import { Q, TREE_R, SEA_R, SEA_N, boostSea } from './config.js?v=20261224f';
-import { pointScale } from './particles.js?v=20261224f';
-import { state } from './state.js?v=20261224f';
+import { scene } from './core.js?v=20261224g';
+import { Q, TREE_R, SEA_R, SEA_N, boostSea } from './config.js?v=20261224g';
+import { pointScale } from './particles.js?v=20261224g';
+import { state } from './state.js?v=20261224g';
 
 /* ==================== 地面星海 ==================== */
 // 不用光圈：整片地面铺满闪烁星粒，差速慢旋 + 径向涌浪 + 独立闪烁相位，

@@ -10,20 +10,20 @@
 //   fx          后期泛光            intro       开场电影序列
 //   starsea     地面星海            aurora      极光天幕
 //   envelope    终章祝福信封      squishy     脆皮捏捏彩蛋（?nbnbnb）
-import { camera, renderer, controls } from './core.js?v=20261224f';
-import { updatePointScale } from './particles.js?v=20261224f';
-import { state, updateState } from './state.js?v=20261224f';
-import { initWorld, updateWorld } from './world.js?v=20261224f';
-import { initRibbon, updateRibbon } from './ribbon.js?v=20261224f';
-import { initStars, updateStars } from './stars.js?v=20261224f';
-import { initFX, updateFX, resizeFX, renderFX } from './fx.js?v=20261224f';
-import { initOrnaments, updateOrnaments } from './ornaments.js?v=20261224f';
-import { initInteraction, updateHover } from './interaction.js?v=20261224f';
-import { initMuteButton, initMusicButton } from './audio.js?v=20261224f';
-import { updateBursts } from './burst.js?v=20261224f';
-import { initIntro, updateIntro } from './intro.js?v=20261224f';
-import { initEnvelope } from './envelope.js?v=20261224f';
-import { updateSquishy, squishyActive } from './squishy.js?v=20261224f';
+import { camera, renderer, controls } from './core.js?v=20261224g';
+import { updatePointScale } from './particles.js?v=20261224g';
+import { state, updateState } from './state.js?v=20261224g';
+import { initWorld, updateWorld } from './world.js?v=20261224g';
+import { initRibbon, updateRibbon } from './ribbon.js?v=20261224g';
+import { initStars, updateStars } from './stars.js?v=20261224g';
+import { initFX, updateFX, resizeFX, renderFX } from './fx.js?v=20261224g';
+import { initOrnaments, updateOrnaments } from './ornaments.js?v=20261224g';
+import { initInteraction, updateHover } from './interaction.js?v=20261224g';
+import { initMuteButton, initMusicButton } from './audio.js?v=20261224g';
+import { updateBursts } from './burst.js?v=20261224g';
+import { initIntro, updateIntro } from './intro.js?v=20261224g';
+import { initEnvelope } from './envelope.js?v=20261224g';
+import { updateSquishy, squishyActive, preloadSquishy } from './squishy.js?v=20261224g';
 
 /* ==================== 初始化 ==================== */
 initWorld();
@@ -49,6 +49,7 @@ addEventListener('resize', () => {
 /* ==================== 动画循环 ==================== */
 let elapsed = 0;
 let last = performance.now();
+let sqPreloaded = false;
 
 function animate(now) {
   requestAnimationFrame(animate);
@@ -63,6 +64,7 @@ function animate(now) {
   updateWorld(t, dt);       // 树与彩灯提亮、自转、飘雪
   updateRibbon(t);          // 彩带流动与闪亮
   updateIntro(t, Math.min(raw, 0.12));  // 开场时钟低帧率下仍贴近真实时间
+  if (!state.introLock && !sqPreloaded) { sqPreloaded = true; preloadSquishy(); }   // 开场结束后暖捏捏缓存（?nbnbnb 才生效）
   updateOrnaments(t, dt);   // 挂件终章呼吸发光与星火
   const hoveredStar = updateHover();
   updateStars(t, dt, hoveredStar);  // 星星自旋 / 悬停 / 点亮发光
@@ -79,17 +81,17 @@ requestAnimationFrame(animate);
 /* ---------- 调试钩子（仅 ?debug=1） ---------- */
 if (new URLSearchParams(location.search).has('debug')) {
   const [core, stateMod, stars, intro, envelope, ornaments, world, particles, fx, audio, squishy] = await Promise.all([
-    import('./core.js?v=20261224f'),
-    import('./state.js?v=20261224f'),
-    import('./stars.js?v=20261224f'),
-    import('./intro.js?v=20261224f'),
-    import('./envelope.js?v=20261224f'),
-    import('./ornaments.js?v=20261224f'),
-    import('./world.js?v=20261224f'),
-    import('./particles.js?v=20261224f'),
-    import('./fx.js?v=20261224f'),
-    import('./audio.js?v=20261224f'),
-    import('./squishy.js?v=20261224f'),
+    import('./core.js?v=20261224g'),
+    import('./state.js?v=20261224g'),
+    import('./stars.js?v=20261224g'),
+    import('./intro.js?v=20261224g'),
+    import('./envelope.js?v=20261224g'),
+    import('./ornaments.js?v=20261224g'),
+    import('./world.js?v=20261224g'),
+    import('./particles.js?v=20261224g'),
+    import('./fx.js?v=20261224g'),
+    import('./audio.js?v=20261224g'),
+    import('./squishy.js?v=20261224g'),
   ]);
   window.__xmas = { core, state: stateMod.state, stars, intro,
     envelope, ornaments, world, particles, fx, audio, squishy };

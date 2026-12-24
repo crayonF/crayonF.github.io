@@ -1,9 +1,9 @@
-import { renderer, camera, controls } from './core.js?v=20261224f';
-import { raycaster, pointerNDC, setPointer } from './picking.js?v=20261224f';
-import { ensureAudio } from './audio.js?v=20261224f';
-import { starHitMeshes, pickStar, lightStar } from './stars.js?v=20261224f';
-import { state } from './state.js?v=20261224f';
-import { squishyActive, pickSquishy, pressSquishy, releaseSquishy, crushShard, hoverSquishy } from './squishy.js?v=20261224f';
+import { renderer, camera, controls } from './core.js?v=20261224g';
+import { raycaster, pointerNDC, setPointer } from './picking.js?v=20261224g';
+import { ensureAudio } from './audio.js?v=20261224g';
+import { starHitMeshes, pickStar, lightStar } from './stars.js?v=20261224g';
+import { state } from './state.js?v=20261224g';
+import { squishyActive, pickSquishy, pressSquishy, releaseSquishy, crushShard, hoverSquishy } from './squishy.js?v=20261224g';
 
 /* ==================== 点击 / 悬停交互 ==================== */
 // 挂件拖拽 API 由 ornaments 模块注入，避免循环依赖

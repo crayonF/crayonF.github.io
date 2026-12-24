@@ -43,8 +43,8 @@
 12. **GLSL 保留字**（如 `active`）不可作变量名，否则着色器静默编译失败。
 13. **移动端**：DPR 保 2（DPR_CAP）、bloom 半屏分辨率、Q=0.5 降粒子量。
 14. **依赖解环**：ornaments ↔ interaction 的双向需求经 `bindDrag()` 反向注入，不得互相 import。
-15. **缓存击穿**：本地资源引用带 `?v=` 版本号，改动后全量递增（当前 20261224f），否则预览 webview 用旧缓存。vendor/ 参考源不带 ?v=（整目录随 commit 更新）。
-16. **脆皮捏捏＝完整移植不发挥**：仅 `location.search.includes('nbnbnb')` 时点满星星后 startSquishy，否则原路 scheduleEnvelope(1.7)。squishy.js 只做编排：全屏 `#sq-stage` iframe 加载 `vendor/crispy-squishy/index.html`（参考原代码：软体物理/蜡壳裂碎脱/剥壳/碎片落盘/二次碾碎/录音 ASMR/陶瓷盘/棚拍背景），onload 注入 HIDE_CSS 隐按钮设置栏（保留 crackHud 进度与小手提示）并 click `.card[data-toy="peach"]` 自动选白桃；轮询 iframe `#crackLabel`＝「全碎达成」→ burst 余韵 SQ_EXIT_DELAY → exit 淡出 0.5s → teardown 移除覆盖层 + scheduleEnvelope(0.6)。**计时用墙钟 performance.now**（参考 sim 抢占 CPU 使父页 rAF 低帧，dt 累积失真）。press/pick/hover/crush 为空操作（输入归 iframe）；重置/重播经 cancelSquishy 移除覆盖层。加载期 `#sq-frame` opacity 0 + `#sq-stage` 同色 radial-gradient 遮住参考首页列表闪帧，onReady 选定白桃后加 `.ready` 才显影。不得手写简化物理替代参考源。
+15. **缓存击穿**：本地资源引用带 `?v=` 版本号，改动后全量递增（当前 20261224g），否则预览 webview 用旧缓存。vendor/ 参考源不带 ?v=（整目录随 commit 更新）。
+16. **脆皮捏捏＝完整移植不发挥**：仅 `location.search.includes('nbnbnb')` 时点满星星后 startSquishy，否则原路 scheduleEnvelope(1.7)。squishy.js 只做编排：全屏 `#sq-stage` iframe 加载 `vendor/crispy-squishy/index.html`（参考原代码：软体物理/蜡壳裂碎脱/剥壳/碎片落盘/二次碾碎/录音 ASMR/陶瓷盘/棚拍背景），onload 注入 HIDE_CSS 隐按钮设置栏（保留 crackHud 进度与小手提示）并 click `.card[data-toy="peach"]` 自动选白桃；轮询 iframe `#crackLabel`＝「全碎达成」→ burst 余韵 SQ_EXIT_DELAY → exit 淡出 0.5s → teardown 移除覆盖层 + scheduleEnvelope(0.6)。**计时用墙钟 performance.now**（参考 sim 抢占 CPU 使父页 rAF 低帧，dt 累积失真）。press/pick/hover/crush 为空操作（输入归 iframe）；重置/重播经 cancelSquishy 移除覆盖层。加载期 `#sq-frame` opacity 0 + `#sq-stage` 同色 radial-gradient 遮住参考首页列表闪帧，onReady 选定白桃后加 `.ready` 才显影。**首次提速**：开场结束后 main 调 preloadSquishy（仅 ?nbnbnb）：注入 three@0.170 modulepreload 暖 CDN + 建 `display:none` 隐藏预热 iframe（`#sq-stage.warm`，提前加载/编译/PMREM/首缩略图并选白桃；display:none 抑制 rAF 不抢 CPU、playing=true 停缩略图风暴），触发即显影（实测 trigger→idle 9.4s→0.7s）；squishyActive 仅计已显影期（warm/loading 期主场景照常渲染/拾取）；cancelSquishy 仅拆已显影覆盖层，隐藏预热保留供下次秒开。不得手写简化物理替代参考源。
 
 ## 验收（每次改动后必跑）
 
@@ -57,7 +57,7 @@ python3 tests/impcheck.py
 python3 -m http.server 8977 &        # 项目根目录
 cd tests && npm install              # 首次；chromium 二进制已在 Playwright 缓存
 node verify.mjs                      # 35 断言：开场/信封/信纸收底/悬停冻结/坞收起/sssyyy 祝词/移动端 + 帧探针
-node squishyverify.mjs               # 20 断言：门控/iframe vendor/防闪帧/自动选白桃/隐按钮/留进度/真实捏压/全碎交棒/重置重播/移动满屏
+node squishyverify.mjs               # 23 断言：门控/预加载/隐藏预热/iframe vendor/触发即显影/自动选白桃/隐按钮/留进度/真实捏压/全碎交棒/重置重播/移动满屏
 node bgmverify.mjs                   # 35 断言：打开即播/策略兜底/微信桥豁免/无文件降级/移动端
 ```
 

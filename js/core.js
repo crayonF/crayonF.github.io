@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { VIEW_DIST, VIEW_Y, FOV, EXPOSURE, DPR_CAP,
-  CTRL_MIN_DIST, CTRL_MAX_DIST, CTRL_MIN_POLAR, CTRL_MAX_POLAR, CTRL_TARGET } from './config.js?v=20261224f';
+  CTRL_MIN_DIST, CTRL_MAX_DIST, CTRL_MIN_POLAR, CTRL_MAX_POLAR, CTRL_TARGET } from './config.js?v=20261224g';
 
 /* ==================== 基础场景 ==================== */
 export const scene = new THREE.Scene();

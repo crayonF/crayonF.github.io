@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { treeGroup } from './core.js?v=20261224f';
-import { TREE_H, TREE_R, Q, RIBBON_TURNS, RIBBON_T_MAX } from './config.js?v=20261224f';
-import { state } from './state.js?v=20261224f';
+import { treeGroup } from './core.js?v=20261224g';
+import { TREE_H, TREE_R, Q, RIBBON_TURNS, RIBBON_T_MAX } from './config.js?v=20261224g';
+import { state } from './state.js?v=20261224g';
 
 /* ==================== 螺旋彩带 ==================== */
 const _rp = new THREE.Vector3();

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { scene } from './core.js?v=20261224f';
-import { DOT, pointScale, allMats } from './particles.js?v=20261224f';
+import { scene } from './core.js?v=20261224g';
+import { DOT, pointScale, allMats } from './particles.js?v=20261224g';
 
 /* ==================== 星星爆裂粒子 ==================== */
 // 环形复用的粒子池：CPU 更新位置 / 透明度，GPU 只负责绘制

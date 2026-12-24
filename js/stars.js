@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import { treeGroup, camera } from './core.js?v=20261224f';
-import { TREE_H, RIBBON_T_MAX } from './config.js?v=20261224f';
-import { ribbonPoint } from './ribbon.js?v=20261224f';
-import { raycaster, pointerNDC, setPointer } from './picking.js?v=20261224f';
-import { state } from './state.js?v=20261224f';
-import { ensureAudio, bellNote, playChime, CHIME } from './audio.js?v=20261224f';
-import { spawnBurst } from './burst.js?v=20261224f';
-import { scheduleEnvelope, hideEnvelope } from './envelope.js?v=20261224f';
-import { squishyEnabled, startSquishy, cancelSquishy } from './squishy.js?v=20261224f';
+import { treeGroup, camera } from './core.js?v=20261224g';
+import { TREE_H, RIBBON_T_MAX } from './config.js?v=20261224g';
+import { ribbonPoint } from './ribbon.js?v=20261224g';
+import { raycaster, pointerNDC, setPointer } from './picking.js?v=20261224g';
+import { state } from './state.js?v=20261224g';
+import { ensureAudio, bellNote, playChime, CHIME } from './audio.js?v=20261224g';
+import { spawnBurst } from './burst.js?v=20261224g';
+import { scheduleEnvelope, hideEnvelope } from './envelope.js?v=20261224g';
+import { squishyEnabled, startSquishy, cancelSquishy } from './squishy.js?v=20261224g';
 
 /* ==================== 彩带上的可点击星星 ==================== */
 export const ribbonStars = [];

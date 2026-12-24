@@ -3,9 +3,9 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { isMobile, BLOOM_STRENGTH, BLOOM_RADIUS, BLOOM_THRESHOLD } from './config.js?v=20261224f';
-import { scene, camera, renderer } from './core.js?v=20261224f';
-import { state } from './state.js?v=20261224f';
+import { isMobile, BLOOM_STRENGTH, BLOOM_RADIUS, BLOOM_THRESHOLD } from './config.js?v=20261224g';
+import { scene, camera, renderer } from './core.js?v=20261224g';
+import { state } from './state.js?v=20261224g';
 
 /* ==================== 后期泛光 ==================== */
 let composer, bloom;
