@@ -452,6 +452,8 @@ const M = {};
 M.config = (() => {
 /* ==================== 可调参数 ==================== */
 const TREE_H = 13;      // 树高
+const VIEW_DIST = 29;   // 日常机位半径（整体视野拉远后的落位）
+const VIEW_Y = 9.2;     // 日常机位高度
 const TREE_R = 4.4;     // 底部半径
 
 const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
@@ -474,7 +476,7 @@ function treeSkirt(t, s) {
   const y = Math.max(0.02, (k + u) * tierH - 0.55 * tierH * s * s * (1 - u * 0.55));
   return [r, y];
 }
-return { TREE_H, TREE_R, isMobile, Q, RIBBON_TURNS, RIBBON_T_MAX, TREE_TIERS, treeSkirt };
+return { TREE_H, TREE_R, isMobile, Q, RIBBON_TURNS, RIBBON_T_MAX, TREE_TIERS, treeSkirt, VIEW_DIST, VIEW_Y };
 })();
 
 /* ---------- module: state ---------- */
@@ -648,10 +650,51 @@ function armPending() {
 function finishAutoplay() {
   if (!armed) return;
   if (!bgmEl) { armed = false; disarmGesture(); bgmUI(); return; }
+  bgmEl.muted = false;
+  bgmEl.volume = muted ? 0 : bgmLevel;
   bgmEl.play().then(() => {
     bgmPlaying = true; armed = false; disarmGesture(); finishAt = performance.now();
     bgmFade(BGM_VOL, 1.2); bgmUI();
   }).catch(() => {});
+}
+/* 打开即播链：未静音直 play → 被拒则静音起播（策略允许）→ 程序化解除静音。
+   已在播放的媒体改静音态不会重新触发自动播放策略，故多数引擎无需任何触摸即出声 */
+function mutedAutoplay() {
+  if (!bgmEl) return;
+  bgmEl.muted = true;
+  bgmEl.volume = 0; bgmLevel = 0;
+  let retried = false;
+  const start = () => {
+    if (!bgmEl || bgmPlaying) return;
+    bgmEl.play().then(() => {
+      bgmPlaying = true; armed = false; disarmGesture(); bgmUI();
+      tryUnmute();
+    }).catch(err => {
+      // 部分引擎在媒体未就绪时连静音起播也拒：等 canplay / 短延迟再试一次
+      if (!retried && err && err.name === 'NotAllowedError') { retried = true; setTimeout(start, 400); }
+      else armPending();
+    });
+  };
+  if (bgmEl.readyState >= 2) start();
+  else {
+    bgmEl.addEventListener('canplay', start, { once: true });
+    setTimeout(() => { if (!bgmPlaying && !armed) start(); }, 1500);
+  }
+}
+function tryUnmute() {
+  if (!bgmEl || !bgmEl.muted) return;
+  bgmEl.muted = false;
+  bgmEl.volume = muted ? 0 : bgmLevel;
+  bgmFade(BGM_VOL, 1.2);
+  // 个别引擎（Safari）无手势解除静音会暂停：300ms 后若暂停则回退静音播放 + armed，首触恢复
+  setTimeout(() => {
+    if (!bgmEl) return;
+    if (bgmEl.paused && !document.hidden) {
+      bgmEl.muted = true;
+      bgmEl.play().catch(() => {});
+      armPending();
+    } else { armed = false; disarmGesture(); bgmUI(); }
+  }, 300);
 }
 function stopBgmSources() {
   if (bgmFadeTimer) { clearInterval(bgmFadeTimer); bgmFadeTimer = null; }
@@ -684,7 +727,7 @@ function playTrack(url, name, objectURL) {
     armed = false; disarmGesture();
     bgmFade(BGM_VOL, 2.5); bgmUI();
   }).catch(err => {
-    if (err && err.name === 'NotAllowedError') armPending();
+    if (err && err.name === 'NotAllowedError') mutedAutoplay();
     else noMusic();
   });
   bgmUI();
@@ -712,7 +755,7 @@ function startBgm() {
   })(0);
 }
 function bgmInfo() {
-  return { kind: bgmKind, playing: bgmPlaying, name: bgmName, muted, loop: bgmEl ? bgmEl.loop : null, time: bgmEl ? bgmEl.currentTime : null, armed, volume: bgmEl ? bgmEl.volume : null };
+  return { kind: bgmKind, playing: bgmPlaying, name: bgmName, muted, loop: bgmEl ? bgmEl.loop : null, time: bgmEl ? bgmEl.currentTime : null, armed, volume: bgmEl ? bgmEl.volume : null, elMuted: bgmEl ? bgmEl.muted : null };
 }
 function initMusicButton() {
   musicBtn.addEventListener('click', () => {
@@ -736,8 +779,13 @@ function initMusicButton() {
   document.addEventListener('visibilitychange', () => {
     if (!bgmPlaying || bgmKind !== 'track' || !bgmEl) return;
     if (document.hidden) bgmEl.pause();
-    else bgmEl.play().catch(() => {});
+    else {
+      bgmEl.play().catch(() => {});
+      if (bgmEl.muted) tryUnmute();
+    }
   });
+  // 回焦再给一次无手势解除静音的机会
+  addEventListener('focus', () => { if (bgmEl && bgmEl.muted && bgmPlaying) tryUnmute(); });
   bgmUI();
   startBgm();
 }
@@ -782,20 +830,20 @@ return { stdMat, geo, ornGlowMats, registerGlow };
 
 /* ---------- module: core ---------- */
 M.core = (() => {
-const { isMobile } = M.config;
+const { isMobile, VIEW_DIST, VIEW_Y } = M.config;
 
 /* ==================== 基础场景 ==================== */
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x04060d);
 
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 400);
-camera.position.set(0, 8.5, 25);
+camera.position.set(0, VIEW_Y, VIEW_DIST);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2)); // 移动端 capped DPR：保帧率防音频/渲染卡顿
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); // 移动端也保 DPR 2：1.5 在高 DPI 手机上发糊；负载靠 Q=0.5 与半分辨率泛光控
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.25;
 document.body.appendChild(renderer.domElement);
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -803,7 +851,7 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.enablePan = false;
 controls.minDistance = 14;
-controls.maxDistance = 48;
+controls.maxDistance = 54;
 controls.minPolarAngle = Math.PI * 0.12;
 controls.maxPolarAngle = Math.PI * 0.56;
 controls.target.set(0, 6.2, 0);
@@ -829,7 +877,8 @@ const { renderer, camera } = M.core;
 const _dsize = new THREE.Vector2();
 function pointScale() {
   renderer.getDrawingBufferSize(_dsize);
-  return _dsize.y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) * 0.5));
+  // 视野拉远后粒子视径 ∝ 1/dist 变小：像素换算同步放大 1.16 补偿，保树/星海读得清
+  return 1.16 * _dsize.y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) * 0.5));
 }
 
 /* ==================== 粒子贴图 ==================== */
@@ -1225,7 +1274,7 @@ function initSea() {
 function updateSea(t) {
   seaMat.uniforms.uTime.value = t;
   seaMat.uniforms.uPixelScale.value = pointScale();
-  seaMat.uniforms.uBoost.value = (0.7 + 0.45 * state.glow) * (1 - 0.2 * state.finale);
+  seaMat.uniforms.uBoost.value = (0.95 + 0.6 * state.glow) * (1 - 0.2 * state.finale);
 }
 return { initSea, updateSea };
 })();
@@ -1247,7 +1296,7 @@ function initAurora() {
   auroraMat = new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
-      uAurora: { value: 0.42 },
+      uAurora: { value: 0.62 },
     },
     vertexShader: /* glsl */`
       varying vec3 vDir;
@@ -1313,9 +1362,9 @@ function initAurora() {
         // 星云薄雾：抬起纯黑，深蓝→紫随噪声过渡
         float neb = fbm(cyl * 1.3 + el * 0.8 + vec2(0.0, uTime * 0.008));
         vec3 haze = mix(vec3(0.06, 0.12, 0.30), vec3(0.22, 0.10, 0.38), neb)
-                  * (0.012 + 0.022 * neb) * smoothstep(-0.05, 0.30, el);
+                  * (0.016 + 0.03 * neb) * smoothstep(-0.05, 0.30, el);
         // 地平线微光：分开星海与夜空
-        vec3 horizon = vec3(0.05, 0.10, 0.22) * exp(-abs(el - 0.02) * 9.0) * 0.25;
+        vec3 horizon = vec3(0.05, 0.10, 0.22) * exp(-abs(el - 0.02) * 9.0) * 0.32;
 
         gl_FragColor = vec4(aurora + haze + horizon, 1.0);
       }
@@ -1718,7 +1767,7 @@ function buildSnow() {
   snowPos = snowGeo.attributes.position;
 
   const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({
-    size: 0.16,
+    size: 0.19,
     map: DOT,
     color: 0xcfe9ff,
     transparent: true,
@@ -1745,11 +1794,11 @@ function buildBackgroundStars() {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const stars = new THREE.Points(g, new THREE.PointsMaterial({
-    size: 0.25,
+    size: 0.3,
     map: DOT,
     color: 0xbcd4ff,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.7,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     sizeAttenuation: true,
@@ -1784,9 +1833,9 @@ function updateWorld(t, dt) {
   lightMat.uniforms.uSpin.value = spin;
 
   // 亮度随点亮进度提升；点满后进入终章：树与彩带退暗
-  treeMat.uniforms.uBoost.value   = (0.34 + 0.66 * state.glow) * (1 - 0.38 * state.finale);
-  lightMat.uniforms.uBoost.value  = (0.5 + 1.4 * state.glow) * (1 - 0.32 * state.finale);
-  groundMat.uniforms.uBoost.value = (0.4 + 0.6 * state.glow) * (1 - 0.25 * state.finale);
+  treeMat.uniforms.uBoost.value   = (0.52 + 0.78 * state.glow) * (1 - 0.38 * state.finale);
+  lightMat.uniforms.uBoost.value  = (0.7 + 1.5 * state.glow) * (1 - 0.32 * state.finale);
+  groundMat.uniforms.uBoost.value = (0.55 + 0.7 * state.glow) * (1 - 0.25 * state.finale);
   updateSea(t);
   updateAurora(t);
 
@@ -2665,7 +2714,7 @@ function initFX() {
   bloom = new UnrealBloomPass(
     new THREE.Vector2(innerWidth / (isMobile ? 2 : 1), innerHeight / (isMobile ? 2 : 1)),
     0.6,   // strength
-    0.55,  // radius
+    0.38,  // radius：收 Tight 光晕，减手机上的糊感
     0.2    // threshold
   );
   composer.addPass(bloom);
@@ -2733,15 +2782,15 @@ const lerp = (a, b, k) => a + (b - a) * k;
 // 关键帧经 centripetal Catmull-Rom 样条插值（位置/注视点双轨），速度方向连续无折点；
 // sweep 段叠加机身 bank 侧倾 + 全程微手持漂移，尾段渐隐保证落位零残差
 const CAM_KEYS = [
-  { k: 0.000, a: -0.85, r: 13.5, y: 1.7,  ly: 2.4 },
-  { k: 0.100, a: -0.50, r: 18.0, y: 6.0,  ly: 8.6 },
-  { k: 0.183, a: -0.18, r: 27.0, y: 8.0,  ly: 6.4 },
-  { k: 0.377, a: -0.14, r: 26.4, y: 8.2,  ly: 6.3 },
-  { k: 0.663, a:  0.05, r: 22.0, y: 7.2,  ly: 6.2 },
-  { k: 0.789, a:  0.85, r: 16.5, y: 3.4,  ly: 7.6 },
-  { k: 0.893, a:  1.55, r: 19.0, y: 6.8,  ly: 6.6 },
-  { k: 0.966, a:  0.85, r: 27.0, y: 11.5, ly: 6.0 },
-  { k: 1.000, a:  0.00, r: 25.0, y: 8.5,  ly: 6.2 },
+  { k: 0.000, a: -0.85, r: 15.7, y: 1.7,  ly: 2.4 },
+  { k: 0.100, a: -0.50, r: 20.9, y: 6.0,  ly: 8.6 },
+  { k: 0.183, a: -0.18, r: 31.3, y: 8.0,  ly: 6.4 },
+  { k: 0.377, a: -0.14, r: 30.6, y: 8.2,  ly: 6.3 },
+  { k: 0.663, a:  0.05, r: 25.5, y: 7.2,  ly: 6.2 },
+  { k: 0.789, a:  0.85, r: 19.1, y: 3.4,  ly: 7.6 },
+  { k: 0.893, a:  1.55, r: 22.0, y: 6.8,  ly: 6.6 },
+  { k: 0.966, a:  0.85, r: 31.3, y: 11.5, ly: 6.0 },
+  { k: 1.000, a:  0.00, r: 29.0, y: 9.2,  ly: 6.2 },
 ];
 const camPosCurve = new THREE.CatmullRomCurve3(
   CAM_KEYS.map(p => new THREE.Vector3(Math.sin(p.a) * p.r, p.y, Math.cos(p.a) * p.r)), false, 'centripetal');
@@ -2918,11 +2967,11 @@ function updateIntro(t, dt) {
     const settle = smooth01((c - TL.form) / 2.5);
     const g = state.glow, f = state.finale;
     const w = worldMats;
-    w.tree.uniforms.uBoost.value   = lerp(1.05, (0.34 + 0.66 * g) * (1 - 0.38 * f), settle);
-    w.light.uniforms.uBoost.value  = lerp(1.9 * smooth01((formP - 0.55) / 0.35), (0.5 + 1.4 * g) * (1 - 0.32 * f), settle);
+    w.tree.uniforms.uBoost.value   = lerp(1.05, (0.52 + 0.78 * g) * (1 - 0.38 * f), settle);
+    w.light.uniforms.uBoost.value  = lerp(1.9 * smooth01((formP - 0.55) / 0.35), (0.7 + 1.5 * g) * (1 - 0.32 * f), settle);
     w.star.uniforms.uBoost.value   = lerp(2.3 * smooth01((formP - 0.6) / 0.35), 2.3, settle);
-    w.ground.uniforms.uBoost.value = lerp(0.9 * on, (0.4 + 0.6 * g) * (1 - 0.25 * f), settle);
-    w.sea.uniforms.uBoost.value    = lerp(1.2 * on, (0.7 + 0.45 * g) * (1 - 0.2 * f), settle);
+    w.ground.uniforms.uBoost.value = lerp(0.9 * on, (0.55 + 0.7 * g) * (1 - 0.25 * f), settle);
+    w.sea.uniforms.uBoost.value    = lerp(1.2 * on, (0.95 + 0.6 * g) * (1 - 0.2 * f), settle);
   }
 
   // ---- 阶段四：彩带描线 ----
